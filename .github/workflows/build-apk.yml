@@ -1,0 +1,43 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      backend_url:
+        description: 'HTTPS Backend Base URL'
+        required: false
+        default: 'https://api.ecephd-research.example.com/'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          BACKEND_URL="${{ github.event.inputs.backend_url || 'https://api.ecephd-research.example.com/' }}"
+          gradle assembleDebug -PECE_BACKEND_URL="$BACKEND_URL"
+
+      - name: Upload Clickable APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECE-PhD-Research-Assistant-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
